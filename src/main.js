@@ -58,7 +58,15 @@ function ensurePeer() {
   if (peer) return peer;
   peer = new LanPeer({
     repoId: currentRepoId,
+    maxPlayers: 2,
     maxCodeLength: 4,
+    onDiagnostics: (info) => {
+      if (info.note) {
+        const mode = info.transport === "webrtc" ? "P2P直连" : info.transport === "relay" ? "中继" : "";
+        const rtt = info.rttMs ? ` · ${info.rttMs}ms` : "";
+        lanStatusEl.textContent = mode ? `${info.note}（${mode}${rtt}）` : info.note;
+      }
+    },
     onStatus: (s) => {
       const labels = {
         connecting: "连接信令中...",
