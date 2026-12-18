@@ -36,14 +36,13 @@
     </section>
 
     <section class="panel">
-      <h2>局域网联机示例（WebRTC 无服务器握手）</h2>
+      <h2>局域网联机示例（4 位房间密钥）</h2>
       <p class="hint">状态: <strong id="lan-status">未连接</strong>（连接后双方点击将实时同步棋盘）</p>
       <div class="row">
-        <button id="host-btn" type="button">1. 作为房主生成邀请码</button>
-        <button id="join-btn" type="button">2. 作为客机解析邀请码</button>
-        <button id="accept-btn" type="button">3. 房主确认回执码</button>
+        <button id="host-btn" type="button">创建房间（生成 4 位码）</button>
+        <input id="room-code-input" type="text" maxlength="4" inputmode="numeric" placeholder="4 位房间码" style="width: 110px; text-align: center; letter-spacing: 0.2em;" />
+        <button id="join-btn" type="button">加入房间</button>
       </div>
-      <textarea id="signal-io" rows="3" placeholder="在此复制或粘贴 Offer / Answer 握手码..."></textarea>
     </section>
   </main>
   <script type="module" src="./src/main.js"></script>

@@ -11,7 +11,8 @@ const movesEl = document.getElementById("moves");
 const winsEl = document.getElementById("wins");
 const nsLabelEl = document.getElementById("ns-label");
 const lanStatusEl = document.getElementById("lan-status");
-const signalIO = document.getElementById("signal-io");
+const roomCodeInput = document.getElementById("room-code-input");
+let currentRepoId = "local/template";
 
 function render() {
   movesEl.textContent = String(state.moves);
@@ -56,7 +57,19 @@ function toggleAt(idx, fromRemote = false) {
 function ensurePeer() {
   if (peer) return peer;
   peer = new LanPeer({
-    onStatus: (s) => { lanStatusEl.textContent = s; },
+    repoId: currentRepoId,
+    maxCodeLength: 4,
+    onStatus: (s) => {
+      const labels = {
+        connecting: "连接信令中...",
+        waiting: `等待对手加入（房间码 ${peer?.roomCode || ""}）`,
+        connected: `已联机（房间码 ${peer?.roomCode || ""}）`,
+        "room-full": "房间已满（仅限 2 人）",
+        timeout: "连接超时，请检查房间码",
+        disconnected: "已断开连接",
+      };
+      lanStatusEl.textContent = labels[s] || s;
+    },
     onMessage: (msg) => {
       if (msg && msg.type === "toggle" && Number.isInteger(msg.idx)) {
         toggleAt(msg.idx, true);
@@ -68,6 +81,7 @@ function ensurePeer() {
 
 async function init() {
   const repoId = await resolveRepoId();
+  currentRepoId = repoId;
   storage = new RepoStorage(repoId, 1);
   nsLabelEl.textContent = storage.key("default");
 
@@ -121,21 +135,22 @@ async function init() {
   });
 
   document.getElementById("host-btn").addEventListener("click", async () => {
-    lanStatusEl.textContent = "正在生成邀请码...";
-    signalIO.value = await ensurePeer().createHostOffer();
-    lanStatusEl.textContent = "已生成邀请码，请发给对方";
+    try {
+      const code = await ensurePeer().createRoom();
+      roomCodeInput.value = code;
+    } catch (err) {
+      lanStatusEl.textContent = `创建失败: ${err.message}`;
+    }
   });
 
   document.getElementById("join-btn").addEventListener("click", async () => {
-    if (!signalIO.value.trim()) return alert("请先粘贴房主邀请码");
-    lanStatusEl.textContent = "正在生成回执码...";
-    signalIO.value = await ensurePeer().joinWithOffer(signalIO.value);
-    lanStatusEl.textContent = "已生成回执码，请发回给房主";
-  });
-
-  document.getElementById("accept-btn").addEventListener("click", async () => {
-    if (!signalIO.value.trim()) return alert("请先粘贴客机回执码");
-    await ensurePeer().acceptHostAnswer(signalIO.value);
+    const code = roomCodeInput.value.trim();
+    if (!code) return alert("请输入最多 4 位房间码");
+    try {
+      await ensurePeer().joinRoom(code);
+    } catch (err) {
+      lanStatusEl.textContent = `加入失败: ${err.message}`;
+    }
   });
 }
 
